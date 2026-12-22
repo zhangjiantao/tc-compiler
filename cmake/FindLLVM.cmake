@@ -21,30 +21,45 @@ if(NOT LLVM_ROOT)
   endforeach()
 endif()
 
+set(_llvm_shared OFF)
 if(NOT LLVM_ROOT OR NOT EXISTS "${LLVM_ROOT}/lib/cmake/llvm/LLVMConfig.cmake" OR
    NOT EXISTS "${LLVM_ROOT}/lib/libLLVMCore.a")
-  message(FATAL_ERROR
-    "Static LLVM tree not found (need lib/cmake/llvm/LLVMConfig.cmake + lib/libLLVMCore.a).\n"
-    "  Searched: -DLLVM_ROOT, $TC_LLVM_DIR, <repo>/llvm-project-*/{install,build}-static.\n"
-    "  Build one from the repository root:\n"
-    "    cmake -S llvm-project-<tag>/llvm -B llvm-project-<tag>/build-static -G Ninja \\\n"
-    "      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/llvm-project-<tag>/install-static\" \\\n"
-    "      -DBUILD_SHARED_LIBS=OFF -DLLVM_BUILD_LLVM_DYLIB=OFF -DLLVM_LINK_LLVM_DYLIB=OFF \\\n"
-    "      -DLLVM_TARGETS_TO_BUILD=X86 -DLLVM_ENABLE_ASSERTIONS=OFF -DLLVM_ENABLE_RTTI=OFF \\\n"
-    "      -DLLVM_ENABLE_EH=OFF -DLLVM_BUILD_TOOLS=OFF -DLLVM_INCLUDE_TESTS=OFF\n"
-    "      (macOS: use -DLLVM_TARGETS_TO_BUILD=AArch64 -DCMAKE_OSX_ARCHITECTURES=arm64)\n"
-    "    cmake --install llvm-project-<tag>/build-static")
+  if(UNIX AND NOT APPLE)
+    find_package(LLVM CONFIG QUIET)
+    if(LLVM_FOUND)
+      set(_llvm_shared ON)
+    endif()
+  endif()
 endif()
 
-find_package(LLVM CONFIG REQUIRED
-  PATHS "${LLVM_ROOT}/lib/cmake/llvm"
-  NO_DEFAULT_PATH)
+if(NOT _llvm_shared)
+  if(NOT LLVM_ROOT OR NOT EXISTS "${LLVM_ROOT}/lib/cmake/llvm/LLVMConfig.cmake" OR
+     NOT EXISTS "${LLVM_ROOT}/lib/libLLVMCore.a")
+    message(FATAL_ERROR
+      "Static LLVM tree not found (need lib/cmake/llvm/LLVMConfig.cmake + lib/libLLVMCore.a).\n"
+      "  Searched: -DLLVM_ROOT, $TC_LLVM_DIR, <repo>/llvm-project-*/{install,build}-static.\n"
+      "  Build one from the repository root:\n"
+      "    cmake -S llvm-project-<tag>/llvm -B llvm-project-<tag>/build-static -G Ninja \\\n"
+      "      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/llvm-project-<tag>/install-static\" \\\n"
+      "      -DBUILD_SHARED_LIBS=OFF -DLLVM_BUILD_LLVM_DYLIB=OFF -DLLVM_LINK_LLVM_DYLIB=OFF \\\n"
+      "      -DLLVM_TARGETS_TO_BUILD=X86 -DLLVM_ENABLE_ASSERTIONS=OFF -DLLVM_ENABLE_RTTI=OFF \\\n"
+      "      -DLLVM_ENABLE_EH=OFF -DLLVM_BUILD_TOOLS=OFF -DLLVM_INCLUDE_TESTS=OFF\n"
+      "      (macOS: use -DLLVM_TARGETS_TO_BUILD=AArch64 -DCMAKE_OSX_ARCHITECTURES=arm64)\n"
+      "    cmake --install llvm-project-<tag>/build-static")
+  endif()
+
+  find_package(LLVM CONFIG REQUIRED
+    PATHS "${LLVM_ROOT}/lib/cmake/llvm"
+    NO_DEFAULT_PATH)
+endif()
 
 # LLVM_DEFINITIONS is a space-separated string in LLVMConfig.cmake, not a list.
 separate_arguments(_llvm_defs NATIVE_COMMAND "${LLVM_DEFINITIONS}")
 
 # C API components used by codegen; one backend per platform (llvm_ffi.cc).
-if(APPLE)
+if(_llvm_shared AND TARGET LLVM)
+  set(_llvm_components LLVM)
+elseif(APPLE)
   set(_llvm_components
     LLVMCore LLVMAnalysis LLVMPasses
     LLVMAArch64CodeGen LLVMAArch64AsmParser LLVMAArch64Desc
@@ -64,4 +79,8 @@ set_target_properties(LLVM::LLVM PROPERTIES
   INTERFACE_COMPILE_OPTIONS "${_llvm_defs}"
   INTERFACE_LINK_LIBRARIES "${_llvm_components}")
 
-message(STATUS "LLVM: static ${LLVM_ROOT} (LLVM ${LLVM_PACKAGE_VERSION}, ${LLVM_BUILD_TYPE})")
+if(_llvm_shared)
+  message(STATUS "LLVM: system shared (LLVM ${LLVM_PACKAGE_VERSION}, ${LLVM_INSTALL_PREFIX})")
+else()
+  message(STATUS "LLVM: static ${LLVM_ROOT} (LLVM ${LLVM_PACKAGE_VERSION}, ${LLVM_BUILD_TYPE})")
+endif()

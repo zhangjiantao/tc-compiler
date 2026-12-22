@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BUILD_WIN = os.path.join(REPO, "build", "mingw")
 BUILD_MAC = os.path.join(REPO, "build", "mac")
+BUILD_LINUX = os.path.join(REPO, "build", "linux")
 
 PER_LINE = 12
 
@@ -38,6 +39,18 @@ PROFILES = {
         "src_desc": "build/mac/objs_mac/{entry_shim,rt_min,rt_syscall}_mac.o",
         "objs_dir": os.path.join(BUILD_MAC, "objs_mac"),
         "out": os.path.join(BUILD_MAC, "shell", "embedded_objs_mac.cc"),
+    },
+    "linux": {
+        "objs": [
+            ("entry_shim_linux.o", "kEntryShimLinuxObj", "kEntryShimLinuxObjSize"),
+            ("rt_min_linux.o", "kRtMinLinuxObj", "kRtMinLinuxObjSize"),
+        ],
+        "include": "shell/embedded_objs_linux.hh",
+        "ns": "simplexc::shell",
+        "title": "Embedded objects (ELF64)",
+        "src_desc": "build/linux/objs_linux/{entry_shim,rt_min}_linux.o",
+        "objs_dir": os.path.join(BUILD_LINUX, "objs_linux"),
+        "out": os.path.join(BUILD_LINUX, "shell", "embedded_objs_linux.cc"),
     },
 }
 

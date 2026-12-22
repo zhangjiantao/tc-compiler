@@ -59,10 +59,14 @@ if(WIN32)
   set(SIMPLEXC_EXTERN_RESOLVER_SOURCES
     "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver.cc"
     "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver_win.cc")
-else()
+elseif(APPLE)
   set(SIMPLEXC_EXTERN_RESOLVER_SOURCES
     "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver.cc"
     "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver_mac.cc")
+else()
+  set(SIMPLEXC_EXTERN_RESOLVER_SOURCES
+    "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver.cc"
+    "${SIMPLEXC_ROOT}/compiler/assemble/extern_resolver_linux.cc")
 endif()
 
 # Core boundary: pipeline + platform impl.
@@ -70,8 +74,12 @@ if(WIN32)
   set(SIMPLEXC_CORE_BOUNDARY_SOURCES
     "${SIMPLEXC_ROOT}/compiler/pipeline.cc"
     "${SIMPLEXC_ROOT}/compiler/simplexc_core_win.cc")
-else()
+elseif(APPLE)
   set(SIMPLEXC_CORE_BOUNDARY_SOURCES
     "${SIMPLEXC_ROOT}/compiler/pipeline.cc"
     "${SIMPLEXC_ROOT}/compiler/simplexc_core_mac.cc")
+else()
+  set(SIMPLEXC_CORE_BOUNDARY_SOURCES
+    "${SIMPLEXC_ROOT}/compiler/pipeline.cc"
+    "${SIMPLEXC_ROOT}/compiler/simplexc_core_linux.cc")
 endif()

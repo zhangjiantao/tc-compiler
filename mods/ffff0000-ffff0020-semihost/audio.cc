@@ -93,7 +93,7 @@ void warn_once(Player &p, std::uint32_t id, ma_result r) {
   if (*flag)
     return;
   *flag = true;
-  char buf[320];
+  char buf[sizeof g_notes_dir + 128];
   std::snprintf(buf, sizeof buf, "sound: id=%u failed (%s) dir=%s", id,
                 ma_result_description(r), g_notes_dir);
   log_msg(buf);

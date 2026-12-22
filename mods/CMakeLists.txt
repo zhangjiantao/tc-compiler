@@ -6,8 +6,8 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(NOT WIN32 AND NOT APPLE)
-  message(FATAL_ERROR "mods only supports Windows (MinGW-w64) and macOS; got ${CMAKE_SYSTEM_NAME}.")
+if(NOT WIN32 AND NOT APPLE AND NOT UNIX)
+  message(FATAL_ERROR "mods only supports Windows (MinGW-w64), macOS, and Linux; got ${CMAKE_SYSTEM_NAME}.")
 endif()
 
 get_filename_component(SIMPLEXC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)

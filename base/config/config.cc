@@ -19,6 +19,9 @@
 #elif defined(__APPLE__)
 #include <dlfcn.h>
 #include <mach-o/dyld.h>
+#elif defined(__linux__)
+#include <dlfcn.h>
+#include <unistd.h>
 #endif
 /* clang-format on */
 
@@ -133,6 +136,16 @@ bool exe_dir(char *out, std::size_t cap) noexcept {
   std::uint32_t size = static_cast<std::uint32_t>(cap);
   if (_NSGetExecutablePath(out, &size) != 0)
     return false;
+  char *p = std::strrchr(out, '/');
+  if (p == nullptr)
+    return false;
+  *p = 0;
+  return true;
+#elif defined(__linux__)
+  const ssize_t n = ::readlink("/proc/self/exe", out, cap - 1);
+  if (n <= 0 || static_cast<std::size_t>(n) >= cap)
+    return false;
+  out[n] = 0;
   char *p = std::strrchr(out, '/');
   if (p == nullptr)
     return false;
@@ -400,7 +413,7 @@ std::string module_dir() {
     return std::string(utf8);
   }();
   return cached;
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) || defined(__linux__)
   /* dladdr returns the loaded path, valid after deployment. */
   static const std::string cached = [] {
     Dl_info info{};

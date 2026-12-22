@@ -14,6 +14,13 @@
       "description": "Build compiler/ (full Windows set); outputs in build/out/, intermediates in build/mingw/",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/mingw"
+    },
+    {
+      "name": "linux",
+      "displayName": "Linux (x86_64 GCC/Clang) + Ninja",
+      "description": "Build mods/, compiler/, and hook/ for Linux; outputs in build/out/, intermediates in build/linux/",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux"
     }
   ],
   "buildPresets": [
@@ -24,6 +31,10 @@
     {
       "name": "mingw",
       "configurePreset": "mingw"
+    },
+    {
+      "name": "linux",
+      "configurePreset": "linux"
     }
   ]
 }

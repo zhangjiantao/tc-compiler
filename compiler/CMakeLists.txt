@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(simplexc LANGUAGES C CXX)
-if(WIN32)
+if(WIN32 OR UNIX)
   enable_language(ASM)
 endif()
 
@@ -238,7 +238,32 @@ if(APPLE)
     DEPENDS "${SIMPLEXC_OBJ_MAC}/rt_min_mac.o"
             "${SIMPLEXC_OBJ_MAC}/entry_shim_mac.o"
             "${SIMPLEXC_OBJ_MAC}/rt_syscall_mac.o")
-endif() # APPLE
+elseif(UNIX)
+  set(SIMPLEXC_OBJ_LINUX "${CMAKE_BINARY_DIR}/objs_linux")
+
+  add_custom_command(
+    OUTPUT "${SIMPLEXC_OBJ_LINUX}/rt_min_linux.o"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${SIMPLEXC_OBJ_LINUX}"
+    COMMAND ${CMAKE_CXX_COMPILER} -std=c++23 -O2 -Wall -fPIC -fno-stack-protector
+            -c "${SIMPLEXC_DIR}/runtime/rt_min_linux.cc"
+            -o "${SIMPLEXC_OBJ_LINUX}/rt_min_linux.o"
+    DEPENDS "${SIMPLEXC_DIR}/runtime/rt_min_linux.cc"
+    COMMENT "Compiling runtime/rt_min_linux.cc -> build/<preset>/objs_linux/rt_min_linux.o"
+    VERBATIM)
+
+  add_custom_command(
+    OUTPUT "${SIMPLEXC_OBJ_LINUX}/entry_shim_linux.o"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${SIMPLEXC_OBJ_LINUX}"
+    COMMAND ${CMAKE_C_COMPILER} -fPIC -c "${SIMPLEXC_ROOT}/shell/entry_shim_linux.S"
+            -o "${SIMPLEXC_OBJ_LINUX}/entry_shim_linux.o"
+    DEPENDS "${SIMPLEXC_ROOT}/shell/entry_shim_linux.S"
+    COMMENT "Assembling shell/entry_shim_linux.S -> build/<preset>/objs_linux/entry_shim_linux.o"
+    VERBATIM)
+
+  add_custom_target(simplexc_linux_objs ALL
+    DEPENDS "${SIMPLEXC_OBJ_LINUX}/rt_min_linux.o"
+            "${SIMPLEXC_OBJ_LINUX}/entry_shim_linux.o")
+endif() # APPLE / UNIX
 
 add_subdirectory(tools)
 

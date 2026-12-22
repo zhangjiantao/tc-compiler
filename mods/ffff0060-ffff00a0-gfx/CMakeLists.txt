@@ -38,6 +38,8 @@ set_target_properties(mods_gfx PROPERTIES
 if(WIN32)
   set_target_properties(mods_gfx PROPERTIES SUFFIX ".dll"
     RUNTIME_OUTPUT_DIRECTORY "${SIMPLEXC_BUILD}/mods/ffff0060-ffff00a0-gfx")
-else()
+elseif(APPLE)
   set_target_properties(mods_gfx PROPERTIES SUFFIX ".dylib")
+else()
+  set_target_properties(mods_gfx PROPERTIES SUFFIX ".so")
 endif()

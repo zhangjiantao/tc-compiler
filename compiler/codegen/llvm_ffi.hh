@@ -32,6 +32,11 @@ namespace simplexc {
 #if defined(__APPLE__)
 inline constexpr const char *kTriple = "arm64-apple-macos";
 inline constexpr const char *kDataLayout = "e-m:o-i64:64-i128:128-n32:64-S128";
+#elif defined(__linux__)
+inline constexpr const char *kTriple = "x86_64-pc-linux-gnu";
+inline constexpr const char *kDataLayout =
+    "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-"
+    "f80:128-n8:16:32:64-S128";
 #else
 inline constexpr const char *kTriple = "x86_64-pc-windows-gnu";
 inline constexpr const char *kDataLayout =

@@ -4,11 +4,11 @@ An unofficial compiler implementation for *Turing Complete*, based on the open-s
 [tc-toolkit](https://github.com/Furan867/tc-toolkit).
 
 The game compiles Simplex circuit source into JIT-executable code through `compile.dll`
-(`compile.dylib` on macOS). This project provides a drop-in hook under the same name: the
-original compiler is kept as `compile_real.*` and can be restored at any time. The hook can
+(`compile.dylib` on macOS, `libcompile.so` on Linux). This project provides a drop-in hook under the same name: the
+original compiler is kept as `compile_real.*` (`libcompile_real.so` on Linux) and can be restored at any time. The hook can
 either forward to the original compiler or compile with the unofficial
 Simplex -> LLVM IR -> x64/arm64 pipeline, and it draws a small toolbox panel inside the
-game's frame for switching optimizations on and off.
+game's frame for switching optimizations on and off (Windows and macOS; on Linux, use `opt.ini` or `TC_*` environment variables).
 
 ## Disclaimer
 
@@ -48,9 +48,9 @@ before the circuit runs.
 
 ## Build
 
-Dependencies: CMake 3.21+, Ninja, and GCC 14+ (MinGW-w64 on Windows) or Apple clang (macOS).
+Dependencies: CMake 3.21+, Ninja, and GCC 14+ (MinGW-w64 on Windows, native GCC/Clang on Linux) or Apple clang (macOS).
 
-LLVM is linked statically into the hook. The LLVM source tree is not included in this
+LLVM is linked statically into the hook on Windows and macOS (and optionally on Linux via `-DLLVM_ROOT` or `$TC_LLVM_DIR`; on Linux, `FindLLVM.cmake` also falls back to a system shared `libLLVM.so` package such as LLVM 23.1.7). The LLVM source tree is not included in this
 repository: download LLVM 23.1.7 (tag `llvmorg-23.1.7`) and place it at the repository root
 as `llvm-project-llvmorg-23.1.7/`, then build and install it once:
 
@@ -82,10 +82,14 @@ cmake --build build/mingw --target compile_hook
 # macOS
 cmake --preset mac
 cmake --build build/mac --target compile_hook
+
+# Linux (x86_64)
+cmake --preset linux
+cmake --build build/linux --target compile_hook
 ```
 
-The output is `build/out/compile_hook.dll` (Windows) or `build/out/compile_hook.dylib`
-(macOS).
+The output is `build/out/compile_hook.dll` (Windows), `build/out/compile_hook.dylib`
+(macOS), or `build/out/compile_hook.so` (Linux).
 
 Manual deployment:
 
@@ -93,10 +97,13 @@ Manual deployment:
    - Windows: `<game dir>/compile.dll` -> `<game dir>/compile_real.dll`
    - macOS (`<game dir>` is `Turing Complete.app/Contents/MacOS`):
      `compile.dylib` -> `compile_real.dylib`
+   - Linux: `<game dir>/libcompile.so` -> `<game dir>/libcompile_real.so`
 2. Copy the built hook into the game directory under the original name:
    - Windows: copy `build/out/compile_hook.dll` to `<game dir>/compile.dll`
    - macOS: copy `build/out/compile_hook.dylib` to `<game dir>/compile.dylib`, then
      re-sign it: `codesign --force --sign - "<game dir>/compile.dylib"`
+   - Linux: copy `build/out/compile_hook.so` to `<game dir>/libcompile.so` (and copy
+     `opt.ini` to `<game dir>/opt.ini` to enable optimizations)
 3. Start the game.
 
 To update the deployment later, repeat step 2 (`compile_real.*` is already the original).

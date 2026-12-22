@@ -16,8 +16,11 @@ public:
 #if defined(_WIN32)
   static constexpr const char *kSuffix = ".dll";
   static constexpr char kSep = '\\';
-#else
+#elif defined(__APPLE__)
   static constexpr const char *kSuffix = ".dylib";
+  static constexpr char kSep = '/';
+#else
+  static constexpr const char *kSuffix = ".so";
   static constexpr char kSep = '/';
 #endif
 

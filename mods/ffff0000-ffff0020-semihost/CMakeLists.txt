@@ -29,18 +29,23 @@ set_target_properties(mods_semihost PROPERTIES
 if(WIN32)
   set_target_properties(mods_semihost PROPERTIES SUFFIX ".dll"
     RUNTIME_OUTPUT_DIRECTORY "${SIMPLEXC_BUILD}/mods/ffff0000-ffff0020-semihost")
-else()
+elseif(APPLE)
   set_target_properties(mods_semihost PROPERTIES SUFFIX ".dylib")
+else()
+  set_target_properties(mods_semihost PROPERTIES SUFFIX ".so")
+  target_link_libraries(mods_semihost PRIVATE dl pthread m)
 endif()
-add_custom_target(mod_semihost_assets
-  COMMAND ${CMAKE_COMMAND} -E copy_directory
-          "${CMAKE_CURRENT_LIST_DIR}/assets"
-          "${SIMPLEXC_BUILD}/mods/ffff0000-ffff0020-semihost/assets"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-          "${CMAKE_CURRENT_LIST_DIR}/ffff0000-ffff0020-semihost.txt"
-          "${SIMPLEXC_BUILD}/mods/ffff0000-ffff0020-semihost/ffff0000-ffff0020-semihost.txt")
-set_target_properties(mod_semihost_assets PROPERTIES FOLDER "mods")
-add_dependencies(mods_semihost mod_semihost_assets)
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/assets")
+  add_custom_target(mod_semihost_assets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_LIST_DIR}/assets"
+            "${SIMPLEXC_BUILD}/mods/ffff0000-ffff0020-semihost/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_LIST_DIR}/ffff0000-ffff0020-semihost.txt"
+            "${SIMPLEXC_BUILD}/mods/ffff0000-ffff0020-semihost/ffff0000-ffff0020-semihost.txt")
+  set_target_properties(mod_semihost_assets PROPERTIES FOLDER "mods")
+  add_dependencies(mods_semihost mod_semihost_assets)
+endif()
 
 add_executable(net_selftest EXCLUDE_FROM_ALL
   "${MODS_DIR}/net_selftest.cc"

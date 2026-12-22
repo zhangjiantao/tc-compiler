@@ -6,8 +6,8 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(NOT WIN32 AND NOT APPLE)
-  message(FATAL_ERROR "hook supports only Windows (MinGW-w64) and macOS; got ${CMAKE_SYSTEM_NAME}.")
+if(NOT WIN32 AND NOT APPLE AND NOT UNIX)
+  message(FATAL_ERROR "hook supports only Windows (MinGW-w64), macOS, and Linux; got ${CMAKE_SYSTEM_NAME}.")
 endif()
 
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
@@ -207,5 +207,73 @@ elseif(APPLE)
   target_include_directories(rewrite_selftest PRIVATE ${HOOK_INCLUDE_DIRS})
   target_link_libraries(rewrite_selftest PRIVATE hook_flags)
   hook_link_static(rewrite_selftest)
+  set_target_properties(rewrite_selftest PROPERTIES FOLDER "hook/tests")
+elseif(UNIX)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(SIMPLEXC_OBJ_LINUX "${CMAKE_BINARY_DIR}/objs_linux")
+
+  set(SIMPLEXC_EMBEDDED_PREFIX "${CMAKE_BINARY_DIR}/shell/embedded_prefix.cc")
+  add_custom_command(
+    OUTPUT "${SIMPLEXC_EMBEDDED_PREFIX}"
+    COMMAND ${Python3_EXECUTABLE} "${SIMPLEXC_ROOT}/tools/compiler/gen_embedded_prefix.py"
+            --src "${SIMPLEXC_ROOT}/shell/stdlib/stdlib_prefix_win.si"
+            --out "${SIMPLEXC_EMBEDDED_PREFIX}"
+    DEPENDS "${SIMPLEXC_ROOT}/shell/stdlib/stdlib_prefix_win.si"
+            "${SIMPLEXC_ROOT}/tools/compiler/gen_embedded_prefix.py"
+    COMMENT "Generating build/<preset>/shell/embedded_prefix.cc (linux prefix)"
+    VERBATIM)
+
+  set(SIMPLEXC_EMBEDDED_LINUX_OBJS "${CMAKE_BINARY_DIR}/shell/embedded_objs_linux.cc")
+  add_custom_command(
+    OUTPUT "${SIMPLEXC_EMBEDDED_LINUX_OBJS}"
+    COMMAND ${Python3_EXECUTABLE} "${SIMPLEXC_ROOT}/tools/compiler/gen_embedded_objs.py"
+            --profile linux
+            --objs-dir "${SIMPLEXC_OBJ_LINUX}"
+            --out "${SIMPLEXC_EMBEDDED_LINUX_OBJS}"
+    DEPENDS "${SIMPLEXC_OBJ_LINUX}/entry_shim_linux.o"
+            "${SIMPLEXC_OBJ_LINUX}/rt_min_linux.o"
+            "${SIMPLEXC_ROOT}/tools/compiler/gen_embedded_objs.py"
+    COMMENT "Generating build/<preset>/shell/embedded_objs_linux.cc (linux objects)"
+    VERBATIM)
+
+  add_library(compile_hook SHARED
+    "${SIMPLEXC_ROOT}/hook/support/support_linux.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/compile_hook_linux.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/lazy_bridge.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/lazy_plat_linux.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/build_status_mac.cc"
+    "${SIMPLEXC_ROOT}/hook/imgui/imgui_hook_linux.cc"
+    "${SIMPLEXC_ROOT}/hook/imgui/click_sound_linux.cc"
+    "${SIMPLEXC_ROOT}/hook/imgui/recompile_linux.cc"
+    "${SIMPLEXC_DIR}/assemble/elf.cc"
+    ${HOOK_BASE_SOURCES}
+    ${HOOK_UI_SOURCES}
+    ${SIMPLEXC_CORE_BOUNDARY_SOURCES}
+    "${SIMPLEXC_EMBEDDED_PREFIX}"
+    "${SIMPLEXC_EMBEDDED_LINUX_OBJS}"
+    ${SIMPLEXC_CORE_SOURCES}
+    ${SIMPLEXC_EXTERN_RESOLVER_SOURCES})
+  set_target_properties(compile_hook PROPERTIES
+    PREFIX "" OUTPUT_NAME "compile_hook" FOLDER "hook")
+  target_include_directories(compile_hook PRIVATE ${HOOK_INCLUDE_DIRS})
+  target_compile_options(compile_hook PRIVATE -fvisibility=hidden)
+  target_link_libraries(compile_hook PRIVATE hook_flags LLVM::LLVM mods_engine dl pthread)
+  if(TARGET simplexc_linux_objs)
+    add_dependencies(compile_hook simplexc_linux_objs)
+  endif()
+  if(NOT TC_CAPTURE)
+    target_compile_definitions(compile_hook PRIVATE TC_NO_CAPTURE)
+    message(STATUS "tc-compiler: capture disabled (release build)")
+  endif()
+
+  # ---------------------------------------------------------------- rewrite_selftest
+  add_executable(rewrite_selftest EXCLUDE_FROM_ALL
+    "${SIMPLEXC_ROOT}/hook/compile/rewrite/rewrite_selftest.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/source_parse.cc"
+    "${SIMPLEXC_ROOT}/hook/compile/rewrite/remove_state_store.cc"
+    "${SIMPLEXC_ROOT}/base/config/config.cc"
+    "${SIMPLEXC_ROOT}/hook/support/support_linux.cc")
+  target_include_directories(rewrite_selftest PRIVATE ${HOOK_INCLUDE_DIRS})
+  target_link_libraries(rewrite_selftest PRIVATE hook_flags dl pthread)
   set_target_properties(rewrite_selftest PROPERTIES FOLDER "hook/tests")
 endif()
